@@ -628,3 +628,335 @@ class Solution:
         if need2:
             ans += need2*min(costBoth,cost2)
         return ans
+
+#################################################
+# 3205. Maximum Array Hopping Score I
+# 11NOV26
+#################################################
+#TLE
+class Solution:
+    def maxScore(self, nums: List[int]) -> int:
+        '''
+        dp seems obvie
+        '''
+        memo = {}
+        n = len(nums)
+
+        def dp(i):
+            if i >= n:
+                return 0
+            if i in memo:
+                return memo[i]
+            ans = 0
+            for j in range(i+1,n):
+                score = (j-i)*nums[j] + dp(j)
+                ans = max(ans,score)
+            memo[i] = ans
+            return ans
+        
+        return dp(0)
+
+#bottom up
+class Solution:
+    def maxScore(self, nums: List[int]) -> int:
+        '''
+        dp seems obvie
+        '''
+        memo = {}
+        n = len(nums)
+        dp = [0]*(n+1)
+        for i in range(n-1,-1,-1):
+            ans = 0
+            for j in range(i+1,n):
+                score = (j-i)*nums[j] + dp[j]
+                ans = max(ans,score)
+            dp[i] = ans
+            
+        return dp[0]
+
+###########################################################
+# 3420. Count Non-Decreasing Subarrays After K Operations
+# 12NOV26
+###########################################################
+#brute force
+class Solution:
+    def countNonDecreasingSubarrays(self, nums: List[int], k: int) -> int:
+        '''
+        try brute force first
+        cost(l,r) = {
+            c = 0
+            for i in range(l,r+1):
+                c += max(nums[l:i+1]) - nums[i]
+            }
+        '''
+        ans = 0
+        n = len(nums)
+        for i in range(n):
+            curr_max = 0
+            cost = 0
+            for j in range(i,n):
+                curr_max = max(curr_max,nums[j])
+                cost += curr_max - nums[j]
+                #check cost ending for this subarray
+                if cost <= k:
+                    ans += 1
+        
+        return ans
+
+#mono deque
+
+from collections import deque
+
+class Solution:
+    def countNonDecreasingSubarrays(self, nums: List[int], k: int) -> int:
+        ans = 0
+        cost = 0
+
+        dq = deque()
+        j = len(nums) - 1
+
+        for i in range(len(nums) - 1, -1, -1):
+            num = nums[i]
+            count = 1
+
+            # Merge smaller groups into the new group
+            while dq and dq[-1][0] < num:
+                next_num, next_count = dq.pop()
+
+                count += next_count
+                cost += (num - next_num) * next_count
+
+            dq.append((num, count))
+
+            # Shrink window until cost <= k
+            while cost > k:
+                rightmost_num, rightmost_count = dq.popleft()
+
+                cost -= rightmost_num - nums[j]
+                j -= 1
+
+                if rightmost_count > 1:
+                    dq.appendleft((rightmost_num, rightmost_count - 1))
+
+            # Count all valid subarrays ending at j
+            ans += j - i + 1
+
+        return ans
+
+#################################################
+# 3364. Minimum Positive Sum Subarray 
+# 14NOV26
+#################################################
+class Solution:
+    def minimumSumSubarray(self, nums: List[int], l: int, r: int) -> int:
+        '''
+        brute force check all subarrays
+        '''
+        ans = float('inf')
+        n = len(nums)
+
+        for i in range(n):
+            curr_sum = 0
+
+            for j in range(r):
+                if i + j >= n:
+                    break
+
+                curr_sum += nums[i+j]
+
+                if j + 1 >= l and curr_sum > 0:
+                    ans = min(ans, curr_sum)
+
+        return -1 if ans == float('inf') else ans
+
+###############################################
+# 3865. Reverse K Subarrays
+# 18NOV26
+################################################
+class Solution:
+    def reverseSubarrays(self, nums: list[int], k: int) -> list[int]:
+        '''
+        try doinng in place
+        '''
+        n = len(nums)
+        k = n // k
+        for i in range(0,n-k+1,k):
+            left,right = i,i+k-1
+            while left <= right:
+                temp = nums[left]
+                nums[left] = nums[right]
+                nums[right] = temp
+                left += 1
+                right -= 1
+        
+        return nums
+
+#################################################
+# 2567. Minimum Score by Changing Two Elements
+# 19NOV26
+#################################################
+class Solution:
+    def minimizeSum(self, nums: List[int]) -> int:
+        '''
+        the low score is just the smallest consective difference after sorting the array
+        the high score is the just max(nums) - min(nums)
+        low score = min(nums[i] - nums[i-1] for i in range(1,n))
+        high score = max(nums[n-1] - nums[0])
+        we want to minimize low_score + high_score
+        we can minimize the high_score by raising nums[0] a little bit
+        intuitinn: minimize high score will trying to get low score to 0
+        '''
+        n = len(nums)
+        nums.sort()
+        a = nums[n-1] - nums[2]
+        b = nums[n-2] - nums[1]
+        c = nums[n-3] - nums[0]
+        return min(a,b,c)
+
+######################################################################
+# 3041. Maximize Consecutive Elements in an Array After Modification
+# 19NOV26
+#####################################################################
+#TLE, ez dp
+#easier to track with None for starting value
+class Solution:
+    def maxSelectedElements(self, nums: List[int]) -> int:
+        nums.sort()
+        n = len(nums)
+        memo = {}
+
+        def dp(i, prev):
+            if i == n:
+                return 0
+
+            if (i, prev) in memo:
+                return memo[(i, prev)]
+
+            # Skip
+            ans = dp(i + 1, prev)
+
+            # Select unchanged
+            if prev is None or nums[i] == prev + 1:
+                ans = max(ans, 1 + dp(i + 1, nums[i]))
+
+            # Select incremented
+            if prev is None or nums[i] + 1 == prev + 1:
+                ans = max(ans, 1 + dp(i + 1, nums[i] + 1))
+
+            memo[(i, prev)] = ans
+            return ans
+
+        return dp(0, None)
+
+class Solution:
+    def maxSelectedElements(self, nums: List[int]) -> int:
+        '''
+        instead of dp(i) do dp(x)
+        where dp(x) is the longest consecutive sequecne ending at a value
+        '''
+        nums.sort()
+        dp = {}
+        
+        for num in nums:
+            #try adding 1 to num
+            dp[num+1] = max(dp.get(num + 1,0), dp.get(num,0) + 1)
+            #no adding, leave unchanged
+            dp[num] = max(dp.get(num,0), dp.get(num - 1,0) + 1)
+        
+        return max(dp.values())
+
+########################################
+# 3934. Smallest Unique Subarray
+# 27NOV26
+##########################################
+class Solution:
+    def smallestUniqueSubarray(self, nums):
+        MOD = 10**9 + 7
+        BASE = 100_003 #next prime number after 10^5
+
+        n = len(nums)
+        h = [0] * (n + 1)
+        p = [0] * (n + 1)
+        p[0] = 1
+
+        # Compute prefix hashes and powers of BASE
+        for i in range(n):
+            h[i + 1] = (h[i] * BASE + nums[i]) % MOD
+            p[i + 1] = p[i] * BASE % MOD
+
+        def check(length):
+            cnt = {}
+            for l in range(n - length + 1):
+                r = l + length
+                key = (h[r] - h[l] * p[length] % MOD + MOD) % MOD
+                cnt[key] = cnt.get(key, 0) + 1
+
+            for times in cnt.values():
+                if times == 1:
+                    return True
+            return False
+
+        lo, hi = 1, n
+        while lo < hi:
+            mid = lo + (hi - lo) // 2
+            if check(mid):
+                hi = mid
+            else:
+                lo = mid + 1
+
+        return lo
+
+
+#################################################
+# 3946. Maximum Number of Items From Sale I
+# 27NOV26
+###################################################
+#TLE
+class Solution:
+    def maximumSaleItems(self, items: List[List[int]], budget: int) -> int:
+        '''
+        we have imems[i] = [factor_i, price_i]
+        for each item i that we bought at least one copy of, you get one free copy of every item j such that j != i and factor_j % factor_i == 0
+        buying multiple copeis of the same item does no give additinoal free copies through item i
+        the same item j can be received multiple times for free if it is received from purchaes of differen item tupes
+        '''
+        n = len(items)
+        additional_items = Counter() #for each ith item, find how many additional ones we can get
+        for i in range(n):
+            fi,pi = items[i]
+            for j in range(n):
+                if i != j:
+                    fj,pj = items[j]
+                    if fj % fi == 0: 
+                        additional_items[i] += 1
+        
+        memo = {}
+        def dp(i, budget):
+            if i >= n:
+                return 0
+
+            if (i, budget) in memo:
+                return memo[(i, budget)]
+
+            fi, pi = items[i]
+
+            # Option 1: Buy zero copies of this item.
+            ans = dp(i + 1, budget)
+
+            # Option 2: Buy k copies of this item.
+            max_copies = budget // pi
+
+            for k in range(1, max_copies + 1):
+                remaining_budget = budget - k * pi
+
+                # Paid copies + freebies (triggered only once)
+                curr = k + additional_items[i]
+
+                curr += dp(i + 1, remaining_budget)
+
+                ans = max(ans, curr)
+
+            memo[(i, budget)] = ans
+            return ans
+
+        return dp(0, budget)
