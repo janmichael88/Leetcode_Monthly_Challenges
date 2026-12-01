@@ -960,3 +960,164 @@ class Solution:
             return ans
 
         return dp(0, budget)
+
+#TLE, but its supposed to work
+class Solution:
+    def maximumSaleItems(self, items: List[List[int]], budget: int) -> int:
+        '''
+        we have imems[i] = [factor_i, price_i]
+        for each item i that we bought at least one copy of, you get one free copy of every item j such that j != i and factor_j % factor_i == 0
+        buying multiple copeis of the same item does no give additinoal free copies through item i
+        the same item j can be received multiple times for free if it is received from purchaes of differen item tupes
+        '''
+        n = len(items)
+        additional_items = Counter() #for each ith item, find how many additional ones we can get
+        for i in range(n):
+            fi,pi = items[i]
+            for j in range(n):
+                if i != j:
+                    fj,pj = items[j]
+                    if fj % fi == 0: 
+                        additional_items[i] += 1
+        
+        memo = {}
+        min_price = min(price for factor, price in items)
+        def dp(i, budget):
+            if i == n:
+                return budget // min_price
+
+            if (i, budget) in memo:
+                return memo[(i, budget)]
+
+            fi, pi = items[i]
+
+            # Don't activate this item type.
+            no_buy = dp(i + 1, budget)
+
+            # Buy exactly one copy, activating its freebies.
+            buy = 0
+            if budget >= pi:
+                buy = (
+                    1
+                    + additional_items[i]
+                    + dp(i + 1, budget - pi)
+                )
+
+            memo[(i, budget)] = max(buy, no_buy)
+            return memo[(i, budget)]
+
+        return dp(0, budget)
+
+###########################################
+# 3947. Maximum Number of Items From Sale II
+# 28NOV26
+##########################################
+#TLE good attempt
+class Solution:
+    def maximumSaleItems(self, items: List[List[int]], budget: int) -> int:
+        '''
+        slightly different than the first problem
+        contraints are bigger, and each ordered pair (i,j) can only be triggered once
+        each purchases copy of item i can give you at most one free copy of another item j
+        the first ci copies we get 2
+        after the ci + 1th copies we only get one
+        '''
+        #for each i find the j we can get
+        n = len(items)
+        additional_items = Counter()
+        for i in range(n):
+            fi,pi = items[i]
+            for j in range(n):
+                if i != j:
+                    fj,pj = items[j]
+                    if fj % fi == 0: 
+                        additional_items[i] += 1
+        
+        memo = {}
+        def dp(i,budget):
+            if i >= n:
+                return 0
+            if (i,budget) in memo:
+                return memo[(i,budget)]
+            
+            fi,pi = items[i]
+            ans = dp(i+1,budget)
+            max_copies = budget // pi
+            for k in range(1, max_copies + 1):
+                rem_budget = budget - k*pi
+                curr = k + min(k,additional_items[i])
+                curr += dp(i+1,rem_budget)
+                ans = max(ans,curr)
+            
+            memo[(i,budget)] = ans
+            return ans
+
+        return dp(0,budget)
+
+###########################################
+# 3331. Find Subtree Sizes After Changes
+# 29NOV26
+############################################
+class Solution:
+    def findSubtreeSizes(self, parent: List[int], s: str) -> List[int]:
+        '''
+        it just a closest matching ancestor
+        dfs and keep track of the most recent node where each character from a to z has been
+        '''
+        n = len(parent)
+        graph = defaultdict(list)
+        for node,par in enumerate(parent):
+            graph[par].append(node)
+        
+        ans = [1]*n
+        ancestor = defaultdict(int)
+
+        def dfs(i):
+            ch = s[i]
+            if ch in ancestor:
+                prev = ancestor[ch]
+            else:
+                prev = None
+            
+            ancestor[ch] = i
+
+            for node in graph[i]:
+                dfs(node)
+                ans[parent[node]] += ans[node]
+            
+            ancestor[ch] = prev
+            if prev is None:
+                return
+            parent[i] = prev
+            return
+
+        dfs(0)
+        return ans
+
+###############################################
+# 1357. Apply Discount Every n Orders
+# 30NOV26
+################################################
+class Cashier:
+
+    def __init__(self, n: int, discount: int, products: list[int], prices: list[int]):
+        self.n = n
+        self.count = 0
+        self.discount = discount
+        self.mapp = {prd:price for (prd,price) in zip(products,prices)}
+
+    def getBill(self, product: list[int], amount: list[int]) -> float:
+        total = 0
+        for p,a in zip(product,amount):
+            total += self.mapp[p]*a
+        self.count += 1
+
+        if self.count % self.n == 0:
+            return total*((100 - self.discount)/100)
+        return total
+        
+
+
+# Your Cashier object will be instantiated and called as such:
+# obj = Cashier(n, discount, products, prices)
+# param_1 = obj.getBill(product,amount)
